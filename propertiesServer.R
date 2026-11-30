@@ -134,82 +134,94 @@ output$massRange <- renderUI({
   )
 })
 
-#dropdown list of all the similar compound's inchikey. To be selected and added to the compounds table
-output$similarCompounds <- renderUI({
-  data <- req(viewedCompound())
-  req(data$CID)
-  
-  #finds all the similar compounds cids (converted to inchikey)
-  similarCIDsLink <- paste("https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/fastsimilarity_2d/cid/", data$CID,"/cids/JSON?MaxRecords=100", sep="")
-  similarCIDs <- fromJSON(similarCIDsLink)$IdentifierList$CID %>% 
-    setdiff(data$CID) %>%
-    na.omit() %>%
-    paste(collapse = ",")
-  props <- fromJSON(paste("https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/", 
-                          similarCIDs, 
-                          "/property/InChIKey/JSON", sep=""))$PropertyTable$Properties
-  inchikeys <- props$InChIKey
-  cids <- props$CID  # kept alongside the inchikeys so synonyms can be matched back later
-  
-  #searches the dr for the inchikeys to see if we have them in our repository
-  searchIds <- gsub("/", "%2F", inchikeys)
-  inchilink <- paste('https://nrc-digital-repository.canada.ca/eng/search/atom/?q=&q=',
-                searchIds, '+&q=&y1=&y2=&ps=10&s=sc&av=1', sep="")
-  hits <- c()  # positions of the similar compounds that exist in the repository
-  h <- curl::new_handle()
-  curl::handle_setopt(h, ssl_verifypeer = 0)
-  #using the inchikey, search the repository, if it exists, add the 1st synonym (name) for the compound to the similar compound dropdown
-  for (i in 1:length(inchilink)) {
-    d = read_html(geturl(inchilink[[i]], h)) %>% xml_find_all(xpath="//id") %>% xml_text()
-    #if the record has an id (meaning an entry exists in the repository), then add the name (1st synonym from pubchem) to the dropdown list 
-    #(+ ignore if the inchikey is the same as the current selection)
-    if (any(grepl("urn:uuid:", d)) && inchikeys[[i]] != data$InchiKey){
-      hits <- c(hits, i)
-    }
-  }
-  rm(h)
-  
-  results <- c()
-  disable <- c()
-  if (length(hits) > 0) {
-    # one pubchem request for the synonyms of every hit
-    synonymsLink <- paste("https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/", 
-                          paste(cids[hits], collapse = ","), "/synonyms/JSON", sep="")
-    synInfo <- tryCatch({
-      fromJSON(synonymsLink)$InformationList$Information
-    }, error = function(e) {
-      return(NULL)
-    })
+# runs in the background without blocking the session
+similarTask <- ExtendedTask$new(function(cid, selfKey) {
+  future_promise({
+    empty <- list(cid = cid, name = character(), InchiKey = character())
     
-    # 1st synonym (name) for each hit, matched by CID (NA if pubchem returned none)
-    firstSyn <- vapply(cids[hits], function(cid) {
-      idx <- if (is.null(synInfo)) NA_integer_ else match(cid, synInfo$CID)
+    similarCIDs <- jsonlite::fromJSON(paste0(
+      "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/fastsimilarity_2d/cid/",
+      cid, "/cids/JSON?MaxRecords=100"))$IdentifierList$CID
+    similarCIDs <- setdiff(similarCIDs, cid)
+    similarCIDs <- similarCIDs[!is.na(similarCIDs)]
+    if (length(similarCIDs) == 0) return(empty)
+    
+    props <- jsonlite::fromJSON(paste0(
+      "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/",
+      paste(similarCIDs, collapse = ","), "/property/InChIKey/JSON"))$PropertyTable$Properties
+    inchikeys <- props$InChIKey
+    cids <- props$CID
+    
+    searchIds <- gsub("/", "%2F", inchikeys)
+    inchilink <- paste0("https://nrc-digital-repository.canada.ca/eng/search/atom/?q=&q=",
+                        searchIds, "+&q=&y1=&y2=&ps=10&s=sc&av=1")
+    
+    hits <- c()
+    h <- curl::new_handle()
+    curl::handle_setopt(h, ssl_verifypeer = 0)
+    for (i in seq_along(inchilink)) {
+      d <- xml2::read_html(geturl(inchilink[[i]], h)) |>
+        xml2::xml_find_all(xpath = "//id") |>
+        xml2::xml_text()
+      if (any(grepl("urn:uuid:", d)) && inchikeys[[i]] != selfKey) hits <- c(hits, i)
+    }
+    if (length(hits) == 0) return(empty)
+    
+    synInfo <- tryCatch(
+      jsonlite::fromJSON(paste0(
+        "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/",
+        paste(cids[hits], collapse = ","), "/synonyms/JSON"))$InformationList$Information,
+      error = function(e) NULL)
+    
+    firstSyn <- vapply(cids[hits], function(x) {
+      idx <- if (is.null(synInfo)) NA_integer_ else match(x, synInfo$CID)
       syn <- if (is.na(idx) || is.null(synInfo$Synonym)) NULL else synInfo$Synonym[[idx]]
       if (length(syn) == 0) NA_character_ else syn[1]
     }, character(1))
     
-    req(length(getTableData$result()) > 0)
-    tableData <- getTableData$result()
-    
-    # drop hits without a name; results and disable are filtered together so they stay aligned
     keep <- !is.na(firstSyn)
-    results <- unname(firstSyn[keep])
-    disable <- as.integer(inchikeys[hits][keep] %in% tableData$InchiKey)
-  }
+    list(cid = cid, name = unname(firstSyn[keep]), InchiKey = inchikeys[hits][keep])
+  })
+})
 
+# start a lookup whenever a different compound is viewed
+observeEvent(viewedCompound(), {
+  data <- viewedCompound()
+  req(data$CID)
+  similarTask$invoke(data$CID, data$InchiKey)
+})
+
+output$similarCompounds <- renderUI({
+  data <- req(viewedCompound())
+  req(data$CID)
+  
+  loading <- div(class = "text-muted",
+                 tags$span(class = "spinner-border spinner-border-sm", style = "margin-right:8px;"),
+                 "Loading similar compounds...")
+  
+  status <- similarTask$status()
+  if (status == "error") return(p("Couldn't load similar compounds.", style = "color:#6c757d;"))
+  if (status != "success") return(loading)
+  
+  res <- similarTask$result()
+  if (!identical(res$cid, data$CID)) return(loading)   # result belongs to a previously viewed compound
+  
+  req(length(getTableData$result()) > 0)
+  tableKeys <- getTableData$result()$InchiKey
+  
   list(
-    div(pickerInput(inputId = "similarCompound", label = div(strong("Similar Compounds"), 
-                                             tooltip_ui("similarcompoundtooltip", 
-                                                        "Shows names of compounds that are similar in our repository. 
-                                                        Pick an option to add to the compound table. 
-                                                        Options already in the compound table will not be selectable."),
-                                             style="display:flex;"), 
-                      choices = results, 
-                    choicesOpt = list(disabled = disable),
-                      width="100%"),
-    actionButton("addSimilar", "Add Compound", class="btn-info", style="height:fit-content;"), 
-    style = "display:flex;gap:10px;align-items:center;flex-wrap:wrap;"
-    )
+    div(pickerInput(inputId = "similarCompound",
+                    label = div(strong("Similar Compounds"),
+                                tooltip_ui("similarcompoundtooltip",
+                                           "Shows names of compounds that are similar in our repository.
+                                            Pick an option to add to the compound table.
+                                            Options already in the compound table will not be selectable."),
+                                style = "display:flex;"),
+                    choices = res$name,
+                    choicesOpt = list(disabled = as.integer(res$InchiKey %in% tableKeys)),
+                    width = "100%"),
+        actionButton("addSimilar", "Add Compound", class = "btn-info", style = "height:fit-content;"),
+        style = "display:flex;gap:10px;align-items:center;flex-wrap:wrap;")
   )
 })
 
