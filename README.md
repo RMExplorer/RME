@@ -21,7 +21,7 @@ Project documentation lives in the [`docs/`](docs/) folder:
 ## Getting Started
 
 ### 1. Clone the repository
-Clone the repository using Git:
+In the RStudio terminal, clone the repository using Git:
 ```bash
 git clone https://github.com/RMExplorer/RME.git
 ```
@@ -35,7 +35,7 @@ Open the project in RStudio by opening the `.Rproj` file.
 
 ### 3. Restore the R environment
 This project uses `renv` to keep track of the R packages and package versions required by the application.  
-If `renv` is not already installed, install it with:
+If `renv` is not already installed, open the RStudio console and type:
 ```bash
 install.packages("renv")
 ```
