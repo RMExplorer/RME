@@ -78,4 +78,10 @@ function(input, output, session) {
   
   #renders the content in the instruction page
   source("instructions.R",  local = TRUE)$value
+  
+  # jump to the Instructions tab from the link on the About page
+  observeEvent(input$go_to_instructions, {
+    updateNavbarPage(session, "tabs", selected = "Instructions")
+    session$sendCustomMessage("scrollToTop", list())
+  })
 }

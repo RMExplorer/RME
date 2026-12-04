@@ -32,6 +32,8 @@ output$about <- renderUI({
          style = "font-size: 1rem; line-height: 1.6;"),
         hr(),
         p("For detailed instructions on using the RM Explorer, refer to the ",
+          actionLink("go_to_instructions", "Instructions"),
+          " page or download the ",
           a(href = "RME_User_Manual_v1.pdf",
             "User Manual",
             download = "RME_User_Manual_v1.pdf",

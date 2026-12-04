@@ -36,8 +36,7 @@ output$RMESearch <- renderUI({
         style = "display:flex;gap:10px;padding:0px 0px 10px 0px;"
       ),
       
-      p("The compound table is linked to the 'Polarity-MW Plot' tab.
-        Reference Materials that appear in all rows are highlighted in red."),
+      p("Reference Materials that appear in all rows are highlighted in red."),
       
       hr(),
       
