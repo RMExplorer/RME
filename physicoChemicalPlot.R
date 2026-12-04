@@ -78,19 +78,16 @@ output$plotFilters <- renderUI({
 #text shown when there are no analytes in the table, or "Only Selected Analytes" 
 #is chosen but no rows are selected
 output$plotNothingSelected <- renderUI({
-  noAnalytes <- is.function(getTableData$result())
-  onlySelectedEmpty <- !is.null(input$all) && input$all == "FALSE" && 
-    length(input$customTable_rows_selected) == 0
-  req(noAnalytes || onlySelectedEmpty)
-  
-  if (noAnalytes) {
+  if (is.null(nrow(getTableData$result()))) {
     HTML(paste(
       "<p>Make sure you have added <strong>at least one</strong> analyte to the Compound Table.</p>"
     ))
-  } else {
-    HTML(paste(
-      "<p>Make sure you have selected at least <strong>one</strong> option from the Compound Table.</p>"
-    ))
+  } else if (!is.null(input$all) && input$all == "FALSE") {
+    if (length(input$customTable_rows_selected) == 0) {
+      HTML(paste(
+        "<p>Make sure you have selected at least <strong>one</strong> option from the Compound Table.</p>"
+      ))
+    }
   }
 })
 
