@@ -3,7 +3,7 @@
 How rmexplorer is built, updated, and deployed.
 
 - **Live app:** https://rmexplorer-rmev1.share.connect.posit.cloud/
-- **Old URL:** the previous shinyapps.io address redirects to the live app, so the migrated Connect Cloud item must be kept
+- **Old URL:** the previous shinyapps.io address redirects to the live app at the URL above
 - **Workflow file:** [`.github/workflows/update-database.yml`](../.github/workflows/update-database.yml) a GitHub Actions 
 configuration that tells GitHub to automatically rebuild the database, deploy the app, and commit the updated database to the repo every Saturday.
 
@@ -32,7 +32,7 @@ are used by the workflow to deploy. They can be regenerated at https://login.pos
 
 ## Running manually
 
-- **From GitHub:** Actions tab → "Update NRC CRM database" → **Run workflow** (requires `workflow_dispatch` in the YAML file)
+- **From GitHub:** Actions tab → "Update NRC CRM database" → **Run workflow**
 - **Locally (RStudio Console):**
   1. `source("populateDatabase.R"")`
   2. `source("buildDatabase.R")`
