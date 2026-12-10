@@ -2,7 +2,7 @@
 
 SQLite database: `nrc_crm.sqlite`. Contains tables `reference_materials`, `analyte_tables`, `compounds`, and `spectral_data`.
 
-Built by `populateDatabase.R` (harvest) and `buildDatabase.R` (build). Updated weekly (Mondays 06:00 UTC) by the `update-database.yml` workflow.
+Built by `populateDatabase.R` (harvest) and `buildDatabase.R` (build). Updated weekly (Saturdays 08:17 UTC) by the `update-database.yml` workflow.
 Use https://inloop.github.io/sqlite-viewer/ to view the contents of the tables.
 
 **Sources:** NRC Digital Repository and PubChem.
