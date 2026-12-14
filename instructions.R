@@ -32,9 +32,9 @@ output$instructions <- renderUI({
         style = "padding: 1.5rem; margin-bottom: 2rem;",
         p("This page walks through each part of the RM Explorer. Select a section below to expand it. 
            A version of these instructions with screenshots is available in the ",
-          a(href = "RME_User_Manual_v1.pdf",
+          a(href = "RME_User_Manual.pdf",
             "User Manual",
-            download = "RME_User_Manual_v1.pdf",
+            download = "RME_User_Manual.pdf",
             target = "_blank"),
           ".",
           style = "font-size: 1rem; line-height: 1.6; margin-bottom: 0;")
