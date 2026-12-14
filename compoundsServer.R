@@ -115,6 +115,7 @@ getTableData <- ExtendedTask$new(function(compounds, dbPath) {
       list(
         crms = crms,
         row = data.frame(
+          "SearchTerm"                         = term,
           "Name"                               = searchName,
           "CID"                                = val("cid"),
           "Molecular Formula"                  = val("molecular_formula"),
@@ -295,14 +296,13 @@ observeEvent(input$unselect, {
 #when the 'Remove Selected Rows...' button is clicked and rows are selected, remove the names from the reactive variable yourTableAnalytes
 observeEvent(input$removeAnalyte, {
   req(input$customTable_rows_selected)
-  req(length(getTableData$result()) > 0)
   result <- getTableData$result()
-  selected <- result %>% slice(input$customTable_rows_selected)
-  names <- selected$Name
+  req(nrow(result) > 0)
   
-  newList <- yourTableAnalytes()
-  newList <- newList[!newList %in% names]
-  yourTableAnalytes(newList)
+  terms <- result$SearchTerm[input$customTable_rows_selected]
+  
+  current <- yourTableAnalytes()
+  yourTableAnalytes(current[!current %in% terms])
 })
 
 #when the 'Remove All Rows...' button is clicked, remove all the names from the reactive variable yourTableAnalytes
