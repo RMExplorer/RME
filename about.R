@@ -34,9 +34,9 @@ output$about <- renderUI({
         p("For detailed instructions on using the RM Explorer, refer to the ",
           actionLink("go_to_instructions", "Instructions"),
           " page or download the ",
-          a(href = "RME_User_Manual_v1.pdf",
+          a(href = "RME_User_Manual.pdf",
             "User Manual",
-            download = "RME_User_Manual_v1.pdf",
+            download = "RME_User_Manual.pdf",
             target = "_blank"),
           ".")
       ),
